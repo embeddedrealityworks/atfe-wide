@@ -30,13 +30,19 @@ On macOS, first copy the toolchain out of Arm's disk image, and check with
 
 ## Building
 
-`./build.sh 23.1.0` builds, checks and tests everything on Linux (x86-64 or
-AArch64) and writes the overlay to `dist/`. It needs clang, cmake, ninja, meson
-older than 1.10, qemu-system-arm, xz, git and curl.
+On Linux (x86-64 or AArch64), with clang, cmake, ninja, meson older than 1.10,
+qemu-system-arm, xz, git and curl:
+
+```sh
+./build.sh 23.1.0
+./package.sh 23.1.0 # compares with Arm's release, writes the overlay to dist/
+./test.py work/23.1.0/installed work/23.1.0/src/arm-software/embedded
+```
 
 `./build.sh 23.1.0 'armv6m_soft_nofp_size;armv4t_size'` builds only the named
 variants. Name at least two per architecture (Arm, AArch64), or Arm's build
-doesn't split off the shared headers.
+doesn't split off the shared headers. Give `test.py` the same names, separated
+by spaces.
 
 It uses Arm's released compiler, sources, patches and build, and changes only
 `LIBCXX_ENABLE_WIDE_CHARACTERS`. `pack.py` fails if anything other than libc++

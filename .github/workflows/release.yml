@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash # with pipefail
+
 jobs:
   build:
     name: ATfE ${{ matrix.atfe }}
@@ -31,8 +35,35 @@ jobs:
           # Like Arm: from 1.10 on, picolibc builds another libsemihost_raw.a.
           sudo pip install --break-system-packages "meson<1.10"
 
-      - name: Build, compare with Arm's release and test
-        run: ./build.sh ${{ matrix.atfe }}
+      - name: Build
+        run: ./build.sh ${{ matrix.atfe }} > build.log 2>&1
+
+      - name: Compare with Arm's release and pack
+        run: ./package.sh ${{ matrix.atfe }} 2>&1 | tee package.log
+
+      - name: Test
+        run: >
+          ./test.py work/${{ matrix.atfe }}/installed
+          work/${{ matrix.atfe }}/src/arm-software/embedded 2>&1 | tee test.log
+
+      # Also as an annotation, which can be read without signing in.
+      - name: Why it failed
+        if: failure()
+        run: |
+          for log in test.log package.log build.log; do [ ! -f $log ] || break; done
+          if [ $log = build.log ]; then tail -n 60 $log; else head -n 60 $log; fi > why.txt
+          cat why.txt
+          echo "::error title=$log::$(head -c 4000 why.txt | sed 's/%/%25/g' | sed -z 's/\n/%0A/g')"
+
+      # To look into a failure without building again.
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: failed-${{ matrix.atfe }}
+          path: |
+            *.log
+            work/${{ matrix.atfe }}/build-ON/multilib-optimised/
+          retention-days: 3
 
       - uses: actions/upload-artifact@v7
         with:

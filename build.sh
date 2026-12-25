@@ -8,10 +8,9 @@
 # split off the shared headers and pack.py fails.
 #
 # Uses Arm's released compiler, sources, patches and multilib build; the only
-# change is LIBCXX_ENABLE_WIDE_CHARACTERS. The result is an overlay to unpack
-# over Arm's release: dist/ATfE-<version>-libcxx-wide-overlay.tar.xz
+# change is LIBCXX_ENABLE_WIDE_CHARACTERS. Then run package.sh.
 #
-# WIDE=OFF builds Arm's own configuration, to compare with their release.
+# WIDE=OFF builds Arm's own configuration, for package.sh to compare.
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -20,8 +19,7 @@ ATFE=${1:?usage: build.sh <ATfE version> [variant;variant...]}
 variants=${2:-all}
 wide=${WIDE:-ON}
 work=${WORK:-$PWD/work}/$ATFE
-dist=$PWD/dist
-mkdir -p "$work" "$dist"
+mkdir -p "$work"
 work=$(cd "$work" && pwd)
 
 case $(uname -m) in
@@ -79,38 +77,3 @@ cmake -S "$embedded/arm-multilib" -B "$build" -G Ninja \
   -DENABLE_QEMU_TESTING=OFF \
   -DENABLE_PARALLEL_LIB_BUILD=ON
 ninja -C "$build"
-
-# Only what differs from Arm's release; fails if anything but libc++ does.
-stage=$work/stage-$wide
-rm -rf "$stage"
-mkdir -p "$stage"
-./pack.py "$build/multilib-optimised" "$work/atfe" "$stage"
-[ "$wide" = ON ] || exit 0 # nothing to pack: it's Arm's release
-
-mkdir -p "$stage/third-party-licenses"
-cp "$work"/atfe/third-party-licenses/LIBCXX{,ABI}-LICENSE.txt "$stage/third-party-licenses/"
-cat > "$stage/LIBCXX-WIDE-OVERLAY.txt" <<EOF
-libc++ with wide characters for Arm Toolchain for Embedded $ATFE (picolibc).
-Unofficial: not made or supported by Arm. Unpack over Arm's release.
-
-https://github.com/embeddedrealityworks/atfe-wide
-Built from https://github.com/arm/arm-toolchain commit $ATFE_COMMIT
-with LIBCXX_ENABLE_WIDE_CHARACTERS=ON.
-EOF
-
-overlay=ATfE-$ATFE-libcxx-wide-overlay.tar.xz
-tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 -cJf "$dist/$overlay" \
-  -C "$stage" LIBCXX-WIDE-OVERLAY.txt lib third-party-licenses
-(cd "$dist" && sha256sum "$overlay" > "$overlay.sha256")
-
-# Test what a user gets: Arm's release with the overlay unpacked over it.
-# The copy is made of hard links; tar replaces files instead of writing to them.
-rm -rf "$work/installed"
-cp -al "$work/atfe" "$work/installed"
-tar -xf "$dist/$overlay" -C "$work/installed"
-if [ "$variants" = all ]; then
-  ./test.py "$work/installed" "$embedded"
-else
-  ./test.py "$work/installed" "$embedded" ${variants//;/ }
-fi
-ls -l "$dist"
