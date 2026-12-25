@@ -99,7 +99,8 @@ with LIBCXX_ENABLE_WIDE_CHARACTERS=ON.
 EOF
 
 overlay=ATfE-$ATFE-libcxx-wide-overlay.tar.xz
-tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 -cJf "$dist/$overlay" -C "$stage" .
+tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 -cJf "$dist/$overlay" \
+  -C "$stage" LIBCXX-WIDE-OVERLAY.txt lib third-party-licenses
 (cd "$dist" && sha256sum "$overlay" > "$overlay.sha256")
 
 # Test what a user gets: Arm's release with the overlay unpacked over it.
