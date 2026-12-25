@@ -1,2 +1,45 @@
 # atfe-wide
-Wide Character supported libraries for Arm LLVM toolchain
+
+libc++ with wide characters (`std::wstring`, `std::wcout`, ...) for the
+[Arm Toolchain for Embedded](https://github.com/arm/arm-toolchain) (ATfE),
+which Arm ships with them turned off. Unofficial: not made or supported by Arm.
+
+Each release has one overlay per ATfE version: 21.1.1, 22.1.0 and 23.1.0. The
+same file works on every host, because the libraries run on the target. It replaces `libc++.a` in all 120 picolibc variants (Armv4T to
+Armv8.1-M, Armv7-A/R, AArch64) and turns wide characters on in libc++'s
+`__config_site`. The toolchain still picks the variant from your compiler
+flags, so builds need no changes. The LLVM libc and newlib libraries are not
+touched.
+
+## Installing
+
+Unpack it over Arm's release of the same version:
+
+```sh
+base=https://github.com/embeddedrealityworks/atfe-wide/releases/download/v1
+curl -fsSLO "$base/ATfE-23.1.0-libcxx-wide-overlay.tar.xz"
+curl -fsSL "$base/ATfE-23.1.0-libcxx-wide-overlay.tar.xz.sha256" | sha256sum -c
+tar -xf ATfE-23.1.0-libcxx-wide-overlay.tar.xz -C /path/to/ATfE-23.1.0
+```
+
+On macOS, first copy the toolchain out of Arm's disk image, and check with
+`shasum -a 256 -c`.
+
+## Building
+
+`./build.sh 23.1.0` builds, checks and tests everything on Linux (x86-64 or AArch64)
+and writes the overlay to `dist/`. It needs clang, cmake, ninja, meson
+older than 1.10, qemu-system-arm, xz, git and curl. `./build.sh 23.1.0 'armv6m_soft_nofp_size;armv4t_size'`
+builds only the named variants; name at least two per architecture (Arm,
+AArch64), or Arm's build doesn't split off the shared headers.
+
+It uses Arm's released compiler, sources, patches and build, and changes only
+`LIBCXX_ENABLE_WIDE_CHARACTERS`. `pack.py` fails if anything other than libc++
+differs from Arm's release. `test.py` links a program for every variant and
+runs those that QEMU supports.
+
+## Releasing
+
+Push a tag, for example `v1`. It builds and releases the overlays for every
+version. For a new ATfE version, first add its file to `versions/`, and the
+version to the workflow and to this page.
