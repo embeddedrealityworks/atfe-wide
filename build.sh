@@ -62,6 +62,16 @@ if [ ! -f "$src/.patched" ]; then
       "$embedded/arm-runtimes/CMakeLists.txt"
     grep -q "prefix-map=$src=" "$embedded/arm-runtimes/CMakeLists.txt"
   fi
+  # Arm's header script takes the variants in the order the disk lists them, and
+  # which headers it shares depends on that. Sorted gives the layout Arm released.
+  headers=$embedded/arm-multilib/common-headers-generate.py
+  sed -i "s/in os.listdir(input_target_dir):/in sorted(os.listdir(input_target_dir)):/" "$headers"
+  grep -q "in sorted(os.listdir(input_target_dir)):" "$headers"
+  # libc++'s clang-tidy tests would load the host's clang libraries if they are
+  # the same version as ATfE, and those can't be loaded in a cross build.
+  sed -i "s/-DLIBCXX_INCLUDE_BENCHMARKS=OFF/& -DCMAKE_DISABLE_FIND_PACKAGE_Clang=ON/" \
+    "$embedded/arm-runtimes/CMakeLists.txt"
+  grep -q "DISABLE_FIND_PACKAGE_Clang=ON" "$embedded/arm-runtimes/CMakeLists.txt"
   touch "$src/.patched"
 fi
 sed -i "s/WIDE_CHARACTERS=\(OFF\|ON\)/WIDE_CHARACTERS=$wide/" "$embedded/arm-runtimes/CMakeLists.txt"
