@@ -16,7 +16,7 @@ no changes. The LLVM libc and newlib libraries are not touched.
 Unpack it over Arm's release of the same version:
 
 ```sh
-base=https://github.com/embeddedrealityworks/atfe-wide/releases/download/v1
+base=https://github.com/embeddedrealityworks/atfe-wide/releases/download/202612252
 curl -fsSLO "$base/ATfE-23.1.0-libcxx-wide-overlay.tar.xz"
 curl -fsSL "$base/ATfE-23.1.0-libcxx-wide-overlay.tar.xz.sha256" | sha256sum -c
 tar -xf ATfE-23.1.0-libcxx-wide-overlay.tar.xz -C /path/to/ATfE-23.1.0
@@ -45,6 +45,6 @@ runs those that QEMU supports.
 
 ## Releasing
 
-Push a tag, for example `v1`. It builds and releases the overlays for every
-version. For a new ATfE version, first add its file to `versions/`, and the
-version to the workflow and to this page.
+Push a tag, for example `202612252` (the date and a number). It builds and
+releases the overlays for every version. For a new ATfE version, first add its
+file to `versions/`, and the version to the workflow and to this page.
